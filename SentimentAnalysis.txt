@@ -1,0 +1,168 @@
+# Install required libraries
+!pip install nltk textblob vaderSentiment scikit-learn -q
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+import nltk
+from nltk.tokenize import word_tokenize
+from nltk.corpus import stopwords
+from nltk.stem import WordNetLemmatizer
+
+from textblob import TextBlob
+from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import (confusion_matrix, classification_report,
+                             accuracy_score, ConfusionMatrixDisplay)
+
+nltk.download('punkt')
+nltk.download('punkt_tab')
+nltk.download('stopwords')
+nltk.download('wordnet')
+nltk.download('omw-1.4')
+
+# Sample dataset
+# Larger dataset
+texts = [
+    "The movie was absolutely wonderful and inspiring",
+    "I hated the food it was disgusting and terrible",
+    "The weather is nice today I feel great",
+    "This is the worst experience I have ever had",
+    "Amazing performance by the cast loved every moment",
+    "The service was really bad and disappointing",
+    "I am so happy with the product it works perfectly",
+    "Terrible quality broke after one day very unhappy",
+    "Beautiful scenery and a relaxing atmosphere",
+    "Awful customer support never buying again",
+    "Highly recommend this restaurant fantastic food",
+    "Worst movie I have ever seen complete waste of time",
+    "The staff were friendly and very helpful",
+    "Very poor quality product do not buy",
+    "Loved the experience will definitely come back",
+    "Horrible smell and dirty rooms never again",
+    "Great value for money exceeded my expectations",
+    "Rude staff and long waiting time very frustrating",
+    "Absolutely brilliant show stood up and cheered",
+    "Broken on arrival and no refund offered disgusting"
+]
+labels = [1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0,1,0]
+
+lemmatizer = WordNetLemmatizer()
+stop_words  = set(stopwords.words('english'))
+
+def preprocess(text):
+    # Tokenization
+    tokens = word_tokenize(text.lower())
+    print(f"  Tokens       : {tokens}")
+
+    # Remove stop words
+    filtered = [w for w in tokens if w.isalpha() and w not in stop_words]
+    print(f"  No Stopwords : {filtered}")
+
+    # Lemmatization
+    lemmatized = [lemmatizer.lemmatize(w) for w in filtered]
+    print(f"  Lemmatized   : {lemmatized}")
+
+    # Join and return
+    joined = ' '.join(lemmatized)
+    print(f"  Joined       : {joined}\n")
+    return joined
+
+print("===== Text Preprocessing =====\n")
+processed_texts = []
+for i, text in enumerate(texts):
+    print(f"Text {i+1}: {text}")
+    processed_texts.append(preprocess(text))
+    
+# TF-IDF Vectorization
+vectorizer = TfidfVectorizer()
+X = vectorizer.fit_transform(processed_texts)
+y = np.array(labels)
+
+# Train/Test Split
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.3, random_state=42
+)
+
+# Train Logistic Regression
+model = LogisticRegression()
+model.fit(X_train, y_train)
+y_pred = model.predict(X_test)
+
+# Sentiment output
+print("===== Sentiment Predictions =====")
+test_indices = list(range(len(texts)))[-len(y_test):]
+for i, (true, pred) in enumerate(zip(y_test, y_pred)):
+    sentiment = "Positive" if pred == 1 else "Negative"
+    print(f"Text: '{processed_texts[test_indices[i]]}'"
+          f"\n  True: {'Positive' if true==1 else 'Negative'}"
+          f" | Predicted: {sentiment}\n")
+
+# Confusion Matrix
+cm = confusion_matrix(y_test, y_pred)
+disp = ConfusionMatrixDisplay(confusion_matrix=cm,
+                               display_labels=['Negative','Positive'])
+disp.plot(cmap='Blues')
+plt.title('Confusion Matrix — Sentiment Analysis')
+plt.tight_layout()
+plt.show()
+
+# Key Metrics
+print("===== Model Metrics =====")
+print(f"Accuracy : {accuracy_score(y_test, y_pred):.4f}")
+print("\nClassification Report:")
+print(classification_report(y_test, y_pred,
+                            target_names=['Negative','Positive']))
+                            
+print("===== TextBlob Sentiment Analysis =====\n")
+
+text1 = "The movie was so awesome."
+text2 = "The food here tastes terrible."
+
+for text in [text1, text2]:
+    blob = TextBlob(text)
+    polarity    = blob.sentiment.polarity
+    subjectivity = blob.sentiment.subjectivity
+
+    if polarity > 0:
+        sentiment = "Positive"
+    elif polarity < 0:
+        sentiment = "Negative"
+    else:
+        sentiment = "Neutral"
+
+    print(f"Text        : {text}")
+    print(f"Polarity    : {polarity:.4f}")
+    print(f"Subjectivity: {subjectivity:.4f}")
+    print(f"Sentiment   : {sentiment}\n")
+
+print("===== VADER Sentiment Analysis =====\n")
+
+analyzer = SentimentIntensityAnalyzer()
+
+text_1 = "The book was a perfect balance between writing style and plot."
+text_2 = "The pizza tastes terrible."
+
+for text in [text_1, text_2]:
+    scores = analyzer.polarity_scores(text)
+    compound = scores['compound']
+
+    if compound >= 0.05:
+        sentiment = "Positive"
+    elif compound <= -0.05:
+        sentiment = "Negative"
+    else:
+        sentiment = "Neutral"
+
+    print(f"Text     : {text}")
+    print(f"Scores   : {scores}")
+    print(f"Compound : {compound:.4f}")
+    print(f"Sentiment: {sentiment}\n")
+    
+                          
+                         

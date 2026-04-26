@@ -1,0 +1,83 @@
+# 1. Install and load libraries
+install.packages(c("forecast", "tseries", "ggplot2"), repos="https://cran.r-project.org")
+library(forecast)
+library(tseries)
+library(ggplot2)
+
+# 2. Load and clean data
+df <- read.csv('/content/champagne.csv')
+colnames(df) <- c('Month', 'Sales')
+df <- na.omit(df)
+print(head(df, 10))
+cat("Shape:", nrow(df), "x", ncol(df), "\n")
+
+# 3. Convert to datetime and set as time series
+df$Month <- as.Date(paste0(df$Month, "-01"))
+ts_data <- ts(df$Sales, start=c(1964, 1), frequency=12)
+
+# 4. Plot original
+plot(ts_data,
+     main="Perrin Freres Monthly Champagne Sales",
+     xlab="Month", ylab="Sales (millions)",
+     col="steelblue", lwd=2)
+
+# 5. ADF test — original
+cat("\nADF Test — Original Data\n")
+print(adf.test(ts_data))
+
+# 6. Differencing by 1
+diff1 <- diff(ts_data, differences=1)
+cat("\nADF Test — After diff(1)\n")
+print(adf.test(diff1))
+
+# 7. Differencing by 12
+diff12 <- diff(ts_data, lag=12)
+cat("\nADF Test — After diff(12)\n")
+print(adf.test(diff12))
+
+# 8. Differencing by 1 + 12
+diff1_12 <- diff(diff(ts_data, differences=1), lag=12)
+cat("\nADF Test — After diff(1) + diff(12)\n")
+print(adf.test(diff1_12))
+
+# 9. Plot differenced series
+par(mfrow=c(3,1))
+plot(diff1,    main="After diff(1)",       col="tomato",   lwd=2)
+plot(diff12,   main="After diff(12)",      col="seagreen", lwd=2)
+plot(diff1_12, main="After diff(1)+diff(12)", col="purple", lwd=2)
+par(mfrow=c(1,1))
+
+# 10. ACF and PACF
+par(mfrow=c(2,1))
+acf(diff1_12,  lag.max=40, main="ACF — After Differencing",  col="steelblue")
+pacf(diff1_12, lag.max=40, main="PACF — After Differencing", col="tomato")
+par(mfrow=c(1,1))
+
+# 11. SARIMA Model
+sarima_model <- arima(ts_data,
+                      order=c(1,1,1),
+                      seasonal=list(order=c(1,1,1), period=12))
+cat("\n===== SARIMA Model Summary =====\n")
+print(summary(sarima_model))
+
+# 12. Predict index 90 to 103
+pred <- predict(sarima_model, n.ahead=14)
+cat("\nPredictions (next 14 steps from index 90):\n")
+print(pred$pred)
+
+# 13. Plot predictions vs actual
+plot(ts_data, main="SARIMA — Predicted vs Actual",
+     col="steelblue", lwd=2, xlab="Month", ylab="Sales")
+lines(pred$pred, col="tomato", lwd=2, lty=2)
+legend("topleft", legend=c("Actual","Predicted"),
+       col=c("steelblue","tomato"), lty=c(1,2), lwd=2)
+
+# 14 & 15. Future forecast — next 24 months
+future_fc <- forecast(sarima_model, h=24)
+cat("\nFuture Forecast (next 24 months):\n")
+print(future_fc)
+
+plot(future_fc,
+     main="SARIMA — Future Sales Forecast (Next 24 Months)",
+     xlab="Month", ylab="Sales",
+     col="steelblue", fcol="tomato", lwd=2)

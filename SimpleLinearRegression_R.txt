@@ -1,0 +1,81 @@
+# 1. Create DataFrame
+pizza_df <- data.frame(
+  size = c(6, 8, 10, 12, 14),
+  cost = c(150, 200, 250, 300, 350)
+)
+
+# 2. Regression Model
+model <- lm(cost ~ size, data = pizza_df)
+summary(model)
+
+# 3. Predict
+new_sizes <- data.frame(size = c(5, 15, 20))
+predictions <- predict(model, newdata = new_sizes)
+cat("Predicted cost for size 5 :", predictions[1], "\n")
+cat("Predicted cost for size 15:", predictions[2], "\n")
+cat("Predicted cost for size 20:", predictions[3], "\n")
+
+# 4. Visualize using ggplot
+library(ggplot2)
+
+ggplot(pizza_df, aes(x = size, y = cost)) +
+  geom_point(color = "tomato", size = 3) +
+  geom_smooth(method = "lm", color = "steelblue", se = FALSE) +
+  labs(
+    title = "Pizza Size vs Cost — Simple Linear Regression",
+    x = "Size of Pizza",
+    y = "Cost of Pizza"
+  ) +
+  theme_minimal()
+  
+
+# 1. Create DataFrame
+emp_df <- data.frame(
+  YearsExperience = c(1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
+  Salary          = c(35000, 40000, 46000, 52000, 58000,
+                      64000, 70000, 76000, 82000, 90000)
+)
+
+# 2. Split dataset (70% train, 30% test)
+set.seed(42)
+sample_index <- sample(1:nrow(emp_df), size = 0.7 * nrow(emp_df))
+train_data   <- emp_df[sample_index, ]
+test_data    <- emp_df[-sample_index, ]
+
+cat("Training rows:", nrow(train_data), "\n")
+cat("Testing rows :", nrow(test_data),  "\n")
+
+# 3. Regression Model on Training Data
+emp_model <- lm(Salary ~ YearsExperience, data = train_data)
+summary(emp_model)
+
+# 4. Predict salaries
+new_exp  <- data.frame(YearsExperience = c(4, 4.5, 5))
+sal_pred <- predict(emp_model, newdata = new_exp)
+cat("Predicted salary for 4 years  :", sal_pred[1], "\n")
+cat("Predicted salary for 4.5 years:", sal_pred[2], "\n")
+cat("Predicted salary for 5 years  :", sal_pred[3], "\n")
+
+# 5. Visualize Training Data
+library(ggplot2)
+
+ggplot(train_data, aes(x = YearsExperience, y = Salary)) +
+  geom_point(color = "darkgreen", size = 3) +
+  geom_smooth(method = "lm", color = "navy", se = FALSE) +
+  labs(
+    title = "Employee Data — Training Set",
+    x = "Years of Experience",
+    y = "Salary"
+  ) +
+  theme_minimal()
+
+# 6. Visualize Test Data
+ggplot(test_data, aes(x = YearsExperience, y = Salary)) +
+  geom_point(color = "orange", size = 3) +
+  geom_smooth(method = "lm", color = "navy", se = FALSE) +
+  labs(
+    title = "Employee Data — Test Set",
+    x = "Years of Experience",
+    y = "Salary"
+  ) +
+  theme_minimal()

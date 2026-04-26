@@ -1,0 +1,102 @@
+%%R
+# Install and load libraries
+install.packages(c("ggplot2", "GGally", "reshape2"), repos="https://cran.r-project.org")
+library(ggplot2)
+library(GGally)
+library(reshape2)
+
+data(mtcars)
+mtcars$car <- rownames(mtcars)
+
+# ── PART 1 ──────────────────────────────────────────────
+
+# 1. Histogram for MPG
+ggplot(mtcars, aes(x = mpg)) +
+  geom_histogram(binwidth = 2, fill = "steelblue", color = "white") +
+  labs(title = "Histogram of MPG", x = "Miles Per Gallon", y = "Count") +
+  theme_minimal()
+
+# 2. Relationship between HP and MPG
+ggplot(mtcars, aes(x = hp, y = mpg)) +
+  geom_point(color = "tomato", size = 3) +
+  geom_smooth(method = "lm", color = "navy", se = FALSE) +
+  labs(title = "HP vs MPG", x = "Horsepower", y = "Miles Per Gallon") +
+  theme_minimal()
+
+# 3. Boxplot — MPG across Cylinders
+ggplot(mtcars, aes(x = factor(cyl), y = mpg, fill = factor(cyl))) +
+  geom_boxplot() +
+  scale_fill_manual(values = c("steelblue","tomato","seagreen")) +
+  labs(title = "MPG Across Cylinders",
+       x = "Number of Cylinders", y = "MPG", fill = "Cylinders") +
+  theme_minimal()
+
+# 4. Single Variable — Density plot of MPG
+ggplot(mtcars, aes(x = mpg)) +
+  geom_density(fill = "steelblue", alpha = 0.6, color = "navy") +
+  labs(title = "Density Plot — Miles Per Gallon", x = "MPG", y = "Density") +
+  theme_minimal()
+
+# ── PART 2 ──────────────────────────────────────────────
+
+# 1. Data Distribution — Histogram + Density overlay
+ggplot(mtcars, aes(x = mpg)) +
+  geom_histogram(aes(y = after_stat(density)),
+                 binwidth = 2, fill = "steelblue",
+                 color = "white", alpha = 0.7) +
+  geom_density(color = "tomato", linewidth = 1.2) +
+  labs(title = "Data Distribution — Miles Per Gallon",
+       x = "MPG", y = "Density") +
+  theme_minimal()
+
+# 2. Barplot for MPG per car
+ggplot(mtcars, aes(x = reorder(car, mpg), y = mpg, fill = mpg)) +
+  geom_bar(stat = "identity") +
+  scale_fill_gradient(low = "tomato", high = "steelblue") +
+  coord_flip() +
+  labs(title = "Barplot — MPG per Car", x = "Car", y = "Miles Per Gallon") +
+  theme_minimal() +
+  theme(axis.text.y = element_text(size = 7))
+
+# 3. Cylinder count Barplot
+cyl_counts <- as.data.frame(table(mtcars$cyl))
+colnames(cyl_counts) <- c("Cylinders", "Count")
+
+ggplot(cyl_counts, aes(x = Cylinders, y = Count, fill = Cylinders)) +
+  geom_bar(stat = "identity", width = 0.5) +
+  scale_fill_manual(values = c("steelblue","tomato","seagreen")) +
+  labs(title = "Cylinder Count — Barplot",
+       x = "Number of Cylinders", y = "Count") +
+  theme_minimal()
+
+# ── PART 3 ──────────────────────────────────────────────
+
+# 1. GGpairs for mpg, hp, wt, disp
+ggpairs(mtcars[, c("mpg","hp","wt","disp")],
+        title = "Pair Plot — MPG, HP, WT, DISP",
+        upper = list(continuous = wrap("cor", size = 4)),
+        lower = list(continuous = wrap("smooth", color = "steelblue")),
+        diag  = list(continuous = wrap("densityDiag", fill = "tomato", alpha = 0.5)))
+
+# 2. MPG vs HP Across Cylinder & Gear Categories
+ggplot(mtcars, aes(x = hp, y = mpg, color = factor(cyl), shape = factor(gear))) +
+  geom_point(size = 3) +
+  facet_wrap(~ cyl, labeller = label_both) +
+  labs(title = "MPG vs HP Across Cylinder & Gear Categories",
+       x = "Horsepower", y = "MPG",
+       color = "Cylinders", shape = "Gears") +
+  theme_minimal()
+
+# 3. Correlation Heatmap
+cor_matrix <- cor(mtcars[, c("mpg","hp","wt","disp","drat","qsec")])
+melted_cor  <- melt(cor_matrix)
+
+ggplot(melted_cor, aes(x = Var1, y = Var2, fill = value)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = round(value, 2)), size = 3.5, color = "white") +
+  scale_fill_gradient2(low = "tomato", mid = "white", high = "steelblue",
+                       midpoint = 0, limits = c(-1, 1)) +
+  labs(title = "Correlation Heatmap — mtcars",
+       x = "", y = "", fill = "Correlation") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))

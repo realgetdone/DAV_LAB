@@ -1,0 +1,128 @@
+# 1. Import libraries
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from statsmodels.tsa.stattools import adfuller
+from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
+from statsmodels.tsa.statespace.sarimax import SARIMAX
+import warnings
+warnings.filterwarnings('ignore')
+
+# 2. Load and clean data
+df = pd.read_csv('/content/champagne.csv')
+df.columns = ['Month', 'Sales']
+df.dropna(inplace=True)
+print(df.head(10))
+print(f"\nShape: {df.shape}")
+
+# 3. Convert Month to datetime and set as index
+df['Month'] = pd.to_datetime(df['Month'])
+df.set_index('Month', inplace=True)
+print(df.head())
+
+# 4. Plot original data
+plt.figure(figsize=(12, 5))
+plt.plot(df['Sales'], color='steelblue')
+plt.title('Perrin Freres Monthly Champagne Sales')
+plt.xlabel('Month')
+plt.ylabel('Sales (millions)')
+plt.grid(True)
+plt.tight_layout()
+plt.show()
+
+# 5. ADF Test — check stationarity
+def adf_test(series, label="Series"):
+    result = adfuller(series)
+    print(f"\nADF Test — {label}")
+    print(f"ADF Statistic : {result[0]:.4f}")
+    print(f"p-value       : {result[1]:.4f}")
+    print(f"Stationary    : {'Yes' if result[1] < 0.05 else 'No'}")
+
+adf_test(df['Sales'], "Original Data")
+
+# 6. Differencing by 1
+df['Sales_diff1'] = df['Sales'].diff(1)
+adf_test(df['Sales_diff1'].dropna(), "After diff(1)")
+
+# 7. Differencing by 12 (seasonal)
+df['Sales_diff12'] = df['Sales'].diff(12)
+adf_test(df['Sales_diff12'].dropna(), "After diff(12)")
+
+# 8. Differencing by 1 + 12 combined — check stationarity
+df['Sales_diff1_12'] = df['Sales'].diff(1).diff(12)
+adf_test(df['Sales_diff1_12'].dropna(), "After diff(1) + diff(12)")
+
+# 9. Plot differenced series
+fig, axes = plt.subplots(3, 1, figsize=(12, 10))
+
+axes[0].plot(df['Sales_diff1'],    color='tomato')
+axes[0].set_title('After Differencing by 1')
+axes[0].grid(True)
+
+axes[1].plot(df['Sales_diff12'],   color='seagreen')
+axes[1].set_title('After Differencing by 12')
+axes[1].grid(True)
+
+axes[2].plot(df['Sales_diff1_12'], color='purple')
+axes[2].set_title('After Differencing by 1 + 12')
+axes[2].grid(True)
+
+plt.tight_layout()
+plt.show()
+
+# 10. ACF and PACF
+clean = df['Sales_diff1_12'].dropna()
+
+fig, axes = plt.subplots(2, 1, figsize=(12, 8))
+plot_acf(clean,  lags=40, ax=axes[0], color='steelblue')
+axes[0].set_title('ACF — After Differencing')
+
+plot_pacf(clean, lags=40, ax=axes[1], method='ywm', color='tomato')
+axes[1].set_title('PACF — After Differencing')
+
+plt.tight_layout()
+plt.show()
+
+# 11. SARIMAX Model
+# order=(p,d,q) seasonal_order=(P,D,Q,s)
+model = SARIMAX(df['Sales'],
+                order=(1, 1, 1),
+                seasonal_order=(1, 1, 1, 12))
+result = model.fit()
+print(result.summary())
+
+# 12. Predict index 90 to 103
+pred = result.predict(start=90, end=103)
+print("\nPredictions (index 90–103):")
+print(pred)
+
+# 13. Plot predictions vs actual
+plt.figure(figsize=(12, 5))
+plt.plot(df['Sales'],                    label='Actual',     color='steelblue')
+plt.plot(df.index[90:104], pred.values,  label='Predicted',  color='tomato', linestyle='--', marker='o')
+plt.title('SARIMA — Predicted vs Actual (index 90–103)')
+plt.xlabel('Month')
+plt.ylabel('Sales')
+plt.legend()
+plt.grid(True)
+plt.tight_layout()
+plt.show()
+
+# 14. Future predictions (next 24 months)
+future_pred = result.forecast(steps=24)
+future_index = pd.date_range(start=df.index[-1], periods=25, freq='MS')[1:]
+future_df = pd.DataFrame({'Sales': future_pred.values}, index=future_index)
+print("\nFuture Predictions:")
+print(future_df)
+
+# 15. Visualize future predictions
+plt.figure(figsize=(12, 5))
+plt.plot(df['Sales'],          label='Historical',       color='steelblue')
+plt.plot(future_df['Sales'],   label='Future Forecast',  color='tomato', linestyle='--', marker='o')
+plt.title('SARIMA — Future Sales Forecast (Next 24 Months)')
+plt.xlabel('Month')
+plt.ylabel('Sales')
+plt.legend()
+plt.grid(True)
+plt.tight_layout()
+plt.show()

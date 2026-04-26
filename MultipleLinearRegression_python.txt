@@ -1,0 +1,98 @@
+import pandas as pd
+import numpy as np
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import r2_score
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# 1. Create DataFrame
+student_df = pd.DataFrame({
+    'LiveClass': [2, 3, 4, 5, 6, 7, 8],
+    'Book':      [1, 2, 2, 3, 4, 4, 5],
+    'Marks':     [45, 55, 60, 70, 75, 85, 90]
+})
+print(student_df)
+
+# 2. Pair Matrix
+sns.pairplot(student_df)
+plt.suptitle("Student Data - Pair Matrix", y=1.02)
+plt.show()
+
+# 3. Correlation
+print("\nCorrelation Matrix:")
+print(student_df.corr())
+
+# 4. Calculate Model
+X = student_df[['LiveClass', 'Book']]
+y = student_df['Marks']
+
+model = LinearRegression()
+model.fit(X, y)
+
+# 5. Residuals, Coefficients, R-squared, F-statistic
+y_pred = model.predict(X)
+residuals = y - y_pred
+
+print("\nResiduals:")
+print(residuals.values)
+
+print(f"\nIntercept:            {model.intercept_:.4f}")
+print(f"Coefficient LiveClass: {model.coef_[0]:.4f}")
+print(f"Coefficient Book:      {model.coef_[1]:.4f}")
+
+r2 = r2_score(y, y_pred)
+print(f"\nR-squared: {r2:.4f}")
+
+# F-statistic manually
+n = len(y)
+p = X.shape[1]
+ss_res = np.sum(residuals**2)
+ss_tot = np.sum((y - y.mean())**2)
+f_stat = ((ss_tot - ss_res) / p) / (ss_res / (n - p - 1))
+print(f"F-statistic: {f_stat:.4f}")
+
+# 6. Predict for LiveClass=5, Book=3
+new_data = pd.DataFrame({'LiveClass': [5], 'Book': [3]})
+pred = model.predict(new_data)
+print(f"\nPredicted Marks for LiveClass=5, Book=3: {pred[0]:.2f}")
+
+# 1. Create DataFrame
+sales_df = pd.DataFrame({
+    'TV':    [50, 60, 70, 80, 90, 100],
+    'Radio': [18, 27, 29, 36, 42, 44],
+    'Sales': [198, 223, 248, 282, 308, 341]
+})
+print(sales_df)
+
+# 2. Calculate Model
+X_s = sales_df[['TV', 'Radio']]
+y_s = sales_df['Sales']
+
+sales_model = LinearRegression()
+sales_model.fit(X_s, y_s)
+
+# 3. Residuals, Coefficients, R-squared, F-statistic
+y_s_pred = sales_model.predict(X_s)
+residuals_s = y_s - y_s_pred
+
+print("\nResiduals:")
+print(residuals_s.values)
+
+print(f"\nIntercept:         {sales_model.intercept_:.4f}")
+print(f"Coefficient TV:    {sales_model.coef_[0]:.4f}")
+print(f"Coefficient Radio: {sales_model.coef_[1]:.4f}")
+
+r2_s = r2_score(y_s, y_s_pred)
+print(f"\nR-squared: {r2_s:.4f}")
+
+n_s = len(y_s)
+p_s = X_s.shape[1]
+ss_res_s = np.sum(residuals_s**2)
+ss_tot_s = np.sum((y_s - y_s.mean())**2)
+f_stat_s = ((ss_tot_s - ss_res_s) / p_s) / (ss_res_s / (n_s - p_s - 1))
+print(f"F-statistic: {f_stat_s:.4f}")
+
+# 4 & 5. Predict for TV=85, Radio=33
+new_sales = pd.DataFrame({'TV': [85], 'Radio': [33]})
+pred_sales = sales_model.predict(new_sales)
+print(f"\nPredicted Sales for TV=85, Radio=33: {pred_sales[0]:.2f}")

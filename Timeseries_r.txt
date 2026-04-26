@@ -1,0 +1,66 @@
+# 1. Create dataset and column
+data1 <- c(10, 12, 15, 18, 20, 23, 25, 28, 30, 35)
+df1 <- data.frame(Data = data1)
+print(df1)
+
+# 2. Convert to time series
+ts1 <- ts(data1, start = c(2024, 1), frequency = 12)
+print(ts1)
+
+# 3. ACF Plot
+acf(ts1, main = "ACF - Autocorrelation Function", col = "steelblue", lwd = 2)
+
+# 4. PACF Plot
+pacf(ts1, main = "PACF - Partial Autocorrelation Function", col = "tomato", lwd = 2)
+==================================================
+AR, MA, ARMA + Best Model (R)
+==================================================
+# 1. Install and load libraries
+install.packages("forecast", repos = "https://cran.r-project.org")
+library(forecast)
+
+# 2. Create dataset
+data2 <- c(100, 102, 101, 105, 108, 110, 115, 117, 120, 125)
+df2 <- data.frame(Data = data2)
+print(df2)
+
+# 3. Convert to time series
+ts2 <- ts(data2, start = c(2024, 1), frequency = 12)
+print(ts2)
+
+# 4. AR Model — ARIMA(1,1,0)
+ar_model <- arima(ts2, order = c(1, 1, 0))
+cat("\n===== AR Model Summary =====\n")
+print(summary(ar_model))
+
+# 5. MA Model — ARIMA(0,1,1)
+ma_model <- arima(ts2, order = c(0, 1, 1))
+cat("\n===== MA Model Summary =====\n")
+print(summary(ma_model))
+
+# 6. ARMA Model — ARIMA(1,1,1)
+arma_model <- arima(ts2, order = c(1, 1, 1))
+cat("\n===== ARMA Model Summary =====\n")
+print(summary(arma_model))
+
+# 7. Justify best model using AIC
+cat("\n===== Model Comparison (AIC — lower is better) =====\n")
+cat("AR   AIC:", AIC(ar_model), "\n")
+cat("MA   AIC:", AIC(ma_model), "\n")
+cat("ARMA AIC:", AIC(arma_model), "\n")
+
+aic_vals <- c(AR = AIC(ar_model), MA = AIC(ma_model), ARMA = AIC(arma_model))
+best <- names(which.min(aic_vals))
+cat("\nBest Model:", best, "(lowest AIC =", min(aic_vals), ")\n")
+
+# Plot actual vs fitted values
+plot(ts2, type = "o", col = "black", lwd = 2,
+     main = "Time Series — AR vs MA vs ARMA",
+     ylab = "Value", xlab = "Date")
+lines(fitted(ar_model),   col = "steelblue", lty = 2, lwd = 2)
+lines(fitted(ma_model),   col = "tomato",    lty = 2, lwd = 2)
+lines(fitted(arma_model), col = "seagreen",  lty = 2, lwd = 2)
+legend("topleft",
+       legend = c("Actual", "AR(1,1,0)", "MA(0,1,1)", "ARMA(1,1,1)"),
+       col    = c("black", "steelblue", "tomato", "seagreen"),
+       lty    = c(1, 2, 2, 2), lwd = 2)

@@ -1,0 +1,87 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
+
+# 1. Create dataset
+data = [10, 12, 15, 18, 20, 23, 25, 28, 30, 35]
+df = pd.DataFrame({'Data': data},
+                  index=pd.date_range(start='2024-01', periods=10, freq='ME'))
+
+print(df)
+
+# 2. Convert to time series
+ts = pd.Series(data, index=pd.date_range(start='2024-01', periods=10, freq='ME'))
+print("\nTime Series Object:")
+print(ts)
+
+# 3. Plot ACF
+fig, ax = plt.subplots(figsize=(8, 4))
+plot_acf(ts, lags=5, ax=ax, color='steelblue')
+ax.set_title('ACF - Autocorrelation Function')
+plt.tight_layout()
+plt.show()
+
+# 4. Plot PACF
+fig, ax = plt.subplots(figsize=(8, 4))
+plot_pacf(ts, lags=5, ax=ax, method='ywm', color='tomato')
+ax.set_title('PACF - Partial Autocorrelation Function')
+plt.tight_layout()
+plt.show()
+
+from statsmodels.tsa.arima.model import ARIMA
+
+# 1. Libraries already imported above
+
+# 2. Create dataset
+data2 = [100, 102, 101, 105, 108, 110, 115, 117, 120, 125]
+df2 = pd.DataFrame({'Data': data2},
+                   index=pd.date_range(start='2024-01', periods=10, freq='ME'))
+print(df2)
+
+# 3. Convert to time series
+ts2 = pd.Series(data2, index=pd.date_range(start='2024-01', periods=10, freq='ME'))
+
+# Difference the series to make it stationary
+ts2_diff = ts2.diff().dropna()
+print("Differenced Series:")
+print(ts2_diff)
+
+# 4. AR Model — use d=1 to handle non-stationarity internally
+ar_model = ARIMA(ts2, order=(1, 1, 0)).fit()
+print("\n===== AR Model Summary =====")
+print(ar_model.summary())
+
+# 5. MA Model
+ma_model = ARIMA(ts2, order=(0, 1, 1)).fit()
+print("\n===== MA Model Summary =====")
+print(ma_model.summary())
+
+# 6. ARMA Model (with differencing = ARIMA)
+arma_model = ARIMA(ts2, order=(1, 1, 1)).fit()
+print("\n===== ARMA Model Summary =====")
+print(arma_model.summary())
+
+# 7. Best model via AIC
+print("\n===== Model Comparison (AIC — lower is better) =====")
+print(f"AR   AIC: {ar_model.aic:.4f}")
+print(f"MA   AIC: {ma_model.aic:.4f}")
+print(f"ARMA AIC: {arma_model.aic:.4f}")
+
+models = {'AR(1,1,0)': ar_model.aic, 'MA(0,1,1)': ma_model.aic, 'ARMA(1,1,1)': arma_model.aic}
+best = min(models, key=models.get)
+print(f"\nBest Model: {best} (lowest AIC = {models[best]:.4f})")
+
+# Plot
+plt.figure(figsize=(10, 5))
+plt.plot(ts2, label='Actual', color='black', marker='o')
+plt.plot(ar_model.fittedvalues,   label='AR(1,1,0)',   color='steelblue', linestyle='--')
+plt.plot(ma_model.fittedvalues,   label='MA(0,1,1)',   color='tomato',    linestyle='--')
+plt.plot(arma_model.fittedvalues, label='ARMA(1,1,1)', color='seagreen',  linestyle='--')
+plt.title('Time Series — AR vs MA vs ARMA (with differencing)')
+plt.xlabel('Date')
+plt.ylabel('Value')
+plt.legend()
+plt.grid(True)
+plt.tight_layout()
+plt.show()

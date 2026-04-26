@@ -1,0 +1,45 @@
+# 1. Create DataFrame
+student_df <- data.frame(
+  LiveClass = c(2, 3, 4, 5, 6, 7, 8),
+  Book      = c(1, 2, 2, 3, 4, 4, 5),
+  Marks     = c(45, 55, 60, 70, 75, 85, 90)
+)
+print(student_df)
+
+# 2. Pair Matrix
+pairs(student_df, main = "Student Data - Pair Matrix", col = "steelblue")
+
+# 3. Correlation
+cat("\nCorrelation Matrix:\n")
+print(cor(student_df))
+
+# 4. Calculate Model
+student_model <- lm(Marks ~ LiveClass + Book, data = student_df)
+
+# 5. Display summary (residuals, coefficients, R-squared, F-statistic)
+summary(student_model)
+
+# 6. Predict for LiveClass=5, Book=3
+new_data <- data.frame(LiveClass = 5, Book = 3)
+pred <- predict(student_model, newdata = new_data)
+cat("\nPredicted Marks for LiveClass=5, Book=3:", pred, "\n")
+
+
+# 1. Create DataFrame (matching your screenshot)
+sales_df <- data.frame(
+  TV    = c(50, 60, 70, 80, 90, 100),
+  Radio = c(20, 25, 30, 35, 40, 45),
+  Sales = c(200, 220, 250, 280, 310, 340)
+)
+print(sales_df)
+
+# 2. Calculate Model
+sales_model <- lm(Sales ~ TV + Radio, data = sales_df)
+
+# 3. Display summary (residuals, coefficients, R-squared, F-statistic)
+summary(sales_model)
+
+# 4 & 5. Predict for TV=85, Radio=33
+new_sales <- data.frame(TV = 85, Radio = 33)
+pred_sales <- predict(sales_model, newdata = new_sales)
+cat("\nPredicted Sales for TV=85, Radio=33:", pred_sales, "\n")
